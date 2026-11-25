@@ -122,8 +122,30 @@ Both scripts are used to provision FIDO2 credentials on security keys, but they 
 - Use **`EnrollFIDO2.ps1`** if you need native Windows WebAuthn integration  
 - Use **`EnrollFIDO2_fido2-cred.ps1`** if you want a faster, PIN-less flow with minimal interaction
  
+## Using with YubiKeys (or other non-Token2 keys)
 
+The script reads the key's serial number with `read_serial_t2.ps1`, which only works with Token2 PIN+ keys. To enroll YubiKeys, change the serial lookup to use Yubico's `ykman` CLI instead.
 
+In `EnrollFIDO2_fido2-cred.ps1`, replace:
+
+```powershell
+$serialOutput = (& "$PSScriptRoot\read_serial_t2.ps1")
+```
+
+with:
+
+```powershell
+$serialOutput = (& "$env:ProgramFiles\Yubico\YubiKey Manager\ykman.exe" list --serials | Select-Object -First 1)
+```
+
+Requirements and notes:
+
+- [YubiKey Manager](https://www.yubico.com/support/download/yubikey-manager/) must be installed (adjust the path if `ykman.exe` is elsewhere).
+- Connect only one key at a time.
+- The serial number is used as the passkey `displayName` in Entra ID and is written to the log file.
+- Keys without a readable serial number (e.g. the consumer Security Key series) will trigger the "No Serial Number found" dialog. For those, set `$serialOutput` to a fixed value instead.
+
+For other keys' serial numbers retrieval, consult manufacturer documentation
 
 ## Troubleshooting
 
